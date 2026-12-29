@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>United Front • 1914 / 1939</title>
+<style>
+body{margin:0;background:#101618;color:#edcb86;display:grid;place-items:center;height:100dvh;font:16px monospace;overflow:hidden}
+canvas{width:min(100vw,162.79dvh)!important;height:auto!important;outline:none;touch-action:none}
+section{position:absolute;text-align:center;background:#101618;padding:2em;max-width:80vw}
+h1{letter-spacing:.12em;font: bold clamp(24px,6vw,80px) monospace;margin:15px}
+p{color:#ddd;white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+<canvas width="1400" height="860" id="canvas" tabindex="0" oncontextmenu="return false"></canvas>
+<section><b>1914　 ★　 1939</b><h1>UNITED FRONT</h1><p>Loading the game engine…</p></section>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.js"></script>
+<script>
+const msg=document.querySelector('p'),cover=document.querySelector('section')
+async function start(){
+ const py=await loadPyodide()
+ py.canvas.setCanvas2D(document.querySelector('canvas'))
+ msg.textContent='Preparing the campaigns…'
+ const [,zip]=await Promise.all([py.loadPackage('pygame-ce'),fetch('game.zip').then(r=>r.arrayBuffer())])
+ py.unpackArchive(zip,'zip')
+ const fs=py.FS
+ fs.mkdir('united_front/saves')
+ fs.mount(fs.filesystems.IDBFS,{autoPersist:true},'united_front/saves')
+ const sync=read=>new Promise((ok,fail)=>fs.syncfs(read,e=>e?fail(e):ok()))
+ await sync(true)
+ window.restartGame=async args=>{
+ sessionStorage.ufArgs=args
+ await sync(false)
+ location.reload()
+ }
+ py.globals.set('args',sessionStorage.ufArgs||'[]')
+ sessionStorage.removeItem('ufArgs')
+ document.querySelector('canvas').focus()
+ await py.runPythonAsync(`
+import sys,os,json,js
+sys.argv=['main.py']+json.loads(args)
+sys.path.insert(0,os.path.abspath('united_front'))
+__file__=os.path.abspath('united_front/main.py')
+`)
+ let code=fs.readFile('united_front/main.py',{encoding:'utf8'})
+ cover.hidden=true
+ await py.runPythonAsync(code+'\n')
+ await sync(false)
+ location.reload()
+}
+start().catch(e=>{console.error(e);if(!sessionStorage.ufArgs){cover.hidden=false;msg.textContent=String(e).slice(-650)}})
+</script></html>
