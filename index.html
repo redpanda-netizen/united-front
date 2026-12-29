@@ -26,6 +26,7 @@ async function start(){
  await sync(true)
  window.restartGame=async args=>{
  sessionStorage.ufArgs=args
+ if(sessionStorage.ufArgs)return
  await sync(false)
  location.reload()
  }
@@ -41,6 +42,7 @@ __file__=os.path.abspath('united_front/main.py')
  let code=fs.readFile('united_front/main.py',{encoding:'utf8'})
  cover.hidden=true
  await py.runPythonAsync(code+'\n')
+ if(sessionStorage.ufArgs)return
  await sync(false)
  location.reload()
 }
